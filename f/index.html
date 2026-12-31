@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poseidon's Automated Fish Tank — Smart Aquarium Console</title>
+  <style>
+    :root {
+      --abyss: #061826;
+      --deep: #0b2540;
+      --navy: #0f3458;
+      --ocean: #0284c7;
+      --cyan: #06b6d4;
+      --aqua: #22d3ee;
+      --foam: #e0f7fa;
+      --surface: #f0f9ff;
+      --white: #ffffff;
+      --ink: #082032;
+      --muted: #3b556b;
+      --safe: #0d9488;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 10px 26px rgba(6, 24, 38, 0.14);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, rgba(34, 211, 238, 0.25), transparent 36%),
+        radial-gradient(circle at 90% 80%, rgba(2, 132, 199, 0.2), transparent 40%),
+        linear-gradient(180deg, #dff6ff 0%, #e9f8ff 45%, #f4fcff 100%);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(90deg, var(--abyss) 0%, var(--deep) 55%, var(--navy) 100%);
+      color: var(--white);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--aqua);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--ocean));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: #bae6fd;
+    }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(186, 230, 253, 0.45);
+      color: #f0f9ff;
+    }
+
+    .pill-ok {
+      background: rgba(13, 148, 136, 0.25);
+      border-color: #2dd4bf;
+      color: #ccfbf1;
+    }
+
+    .pill-warn {
+      background: rgba(217, 119, 6, 0.28);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    .pill-danger {
+      background: rgba(220, 38, 38, 0.3);
+      border-color: #f87171;
+      color: #fee2e2;
+    }
+
+    /* Main Layout */
+    .workspace {
+      max-width: 1380px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1.5px solid #bae6fd;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel-header h2,
+    .sidebar h3 {
+      margin: 0;
+      font-size: 1.03rem;
+      font-weight: 800;
+      color: var(--deep);
+    }
+
+    .hint {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Mode Switch */
+    .mode-switch {
+      display: inline-flex;
+      background: #e0f2fe;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--deep);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--deep);
+      color: var(--aqua);
+    }
+
+    /* Sensor Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sensor-card {
+      background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1.5px solid #7dd3fc;
+      border-radius: 11px;
+      padding: 9px 10px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .sensor-card.alert {
+      background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+      border-color: var(--warn);
+    }
+
+    .sensor-card.critical {
+      background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+      border-color: var(--danger);
+    }
+
+    .sensor-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .sensor-val {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      color: var(--deep);
+    }
+
+    .sensor-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--safe);
+    }
+
+    .sensor-card.alert .sensor-sub { color: var(--warn); }
+    .sensor-card.critical .sensor-sub { color: var(--danger); }
+
+    /* Tank Canvas */
+    .tank-shell {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid var(--deep);
+      background: var(--abyss);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+    }
+
+    #tankCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .tank-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .overlay-badge {
+      background: rgba(6, 24, 38, 0.78);
+      color: #e0f2fe;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+
+    /* Disturbance / Test Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .toolbar-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--deep);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .btn {
+      border: 1.5px solid var(--deep);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--deep);
+      color: var(--aqua);
+    }
+
+    .btn-primary:hover { background: var(--navy); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, var(--cyan), var(--ocean));
+      color: var(--white);
+      border-color: var(--navy);
+    }
+
+    .btn-cyan:hover { filter: brightness(1.06); }
+
+    .btn-soft {
+      background: #e0f2fe;
+      color: var(--deep);
+      border-color: #7dd3fc;
+    }
+
+    .btn-soft:hover { background: #bae6fd; }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.74rem;
+    }
+
+    /* Sidebar Cards */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .actuator-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .actuator-card {
+      background: #f0f9ff;
+      border: 1.5px solid #bae6fd;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .actuator-card.on {
+      background: #ecfeff;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+    }
+
+    .actuator-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--deep);
+    }
+
+    .state-dot {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .actuator-card.on .state-dot {
+      background: var(--safe);
+      color: #ffffff;
+    }
+
+    .toggle-btn {
+      width: 100%;
+      padding: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-radius: 7px;
+      border: 1px solid #94a3b8;
+      background: var(--white);
+      cursor: pointer;
+    }
+
+    .toggle-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Feeder Card */
+    .feeder-box {
+      margin-top: 10px;
+      background: linear-gradient(135deg, #0b2540 0%, #0f3458 100%);
+      color: #e0f2fe;
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feeder-box small {
+      display: block;
+      font-size: 0.7rem;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .feeder-timer {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-family: ui-monospace, monospace;
+      color: var(--aqua);
+    }
+
+    /* Lighting Buttons */
+    .light-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .light-btn {
+      border: 1.5px solid #bae6fd;
+      background: #f0f9ff;
+      color: var(--deep);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .light-btn.active {
+      background: var(--deep);
+      color: var(--aqua);
+      border-color: var(--deep);
+    }
+
+    /* Sliders */
+    .slider-group {
+      margin-top: 10px;
+    }
+
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ocean);
+      cursor: pointer;
+    }
+
+    /* Bottom Tabs */
+    .bottom-panel {
+      max-width: 1380px;
+      width: calc(100% - 40px);
+      margin: 18px auto 0;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 2px solid #bae6fd;
+      padding-bottom: 10px;
+      align-items: center;
+    }
+
+    .tab-btn {
+      border: 1.5px solid #7dd3fc;
+      background: #e0f2fe;
+      color: var(--deep);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--deep);
+      color: var(--aqua);
+      border-color: var(--deep);
+    }
+
+    .tab-actions { margin-left: auto; }
+
+    .tab-content {
+      display: none;
+      padding-top: 12px;
+    }
+
+    .tab-content.active { display: block; }
+
+    .log-terminal {
+      background: var(--abyss);
+      color: #a5f3fc;
+      border-radius: 10px;
+      padding: 10px 12px;
+      height: 148px;
+      overflow-y: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.76rem;
+      line-height: 1.55;
+    }
+
+    .log-ok { color: #5eead4; }
+    .log-warn { color: #fcd34d; }
+    .log-err { color: #fca5a5; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+    }
+
+    th,
+    td {
+      border: 1px solid #bae6fd;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--deep);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td { background: #f0f9ff; }
+
+    .footer {
+      max-width: 1380px;
+      margin: 16px auto 26px;
+      padding: 0 20px;
+      text-align: center;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+      .telemetry-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace { padding: 0 12px; }
+      .bottom-panel { width: calc(100% - 24px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+          <path d="M16 4v24M10 8l6-4 6 4M8 10c0 6 4 10 8 10s8-4 8-10" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8" cy="10" r="1.8" fill="#ffffff"/>
+          <circle cx="24" cy="10" r="1.8" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Poseidon&rsquo;s Automated Fish Tank</h1>
+        <p class="subtitle">Smart Aquarium Sensing, Feedback Control &amp; Routine Automation Console</p>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <span id="modePill" class="pill pill-ok">Automation: ON</span>
+      <span id="healthPill" class="pill pill-ok">Ecosystem: Optimal</span>
+      <span id="feedCountPill" class="pill">Feeds Today: 0</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Live Aquarium Canvas + Sensors -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Live Smart Tank Monitor</h2>
+          <p class="hint">Watch temperature, pH, turbidity, water level, lighting, and feeding respond automatically.</p>
+        </div>
+        <div class="mode-switch" role="group" aria-label="System Mode">
+          <button class="mode-btn active" data-mode="AUTO">Auto Control</button>
+          <button class="mode-btn" data-mode="MANUAL">Manual Override</button>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div id="cardTemp" class="sensor-card">
+          <span class="sensor-label">Temperature</span>
+          <strong id="valTemp" class="sensor-val">25.2 &deg;C</strong>
+          <span id="subTemp" class="sensor-sub">Optimal (24&ndash;27&deg;C)</span>
+        </div>
+        <div id="cardPh" class="sensor-card">
+          <span class="sensor-label">pH Level</span>
+          <strong id="valPh" class="sensor-val">7.1</strong>
+          <span id="subPh" class="sensor-sub">Balanced (6.5&ndash;7.8)</span>
+        </div>
+        <div id="cardLevel" class="sensor-card">
+          <span class="sensor-label">Water Level</span>
+          <strong id="valLevel" class="sensor-val">92%</strong>
+          <span id="subLevel" class="sensor-sub">Nominal</span>
+        </div>
+        <div id="cardTurbidity" class="sensor-card">
+          <span class="sensor-label">Turbidity</span>
+          <strong id="valTurbidity" class="sensor-val">6.2 NTU</strong>
+          <span id="subTurbidity" class="sensor-sub">Crystal Clear</span>
+        </div>
+        <div id="cardOxygen" class="sensor-card">
+          <span class="sensor-label">Dissolved O&#8322;</span>
+          <strong id="valOxygen" class="sensor-val">7.8 mg/L</strong>
+          <span id="subOxygen" class="sensor-sub">Healthy</span>
+        </div>
+      </div>
+
+      <div class="tank-shell">
+        <canvas id="tankCanvas" width="840" height="420"></canvas>
+        <div class="tank-overlay">
+          <span id="overlayLight" class="overlay-badge">LIGHT: DAY (100%)</span>
+          <span id="overlayAction" class="overlay-badge">STATUS: ALL SYSTEMS STABLE</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span class="toolbar-label">Simulate Tank Event:</span>
+        <div class="btn-row">
+          <button class="btn btn-soft" data-event="heat">Heat Spike (+4&deg;C)</button>
+          <button class="btn btn-soft" data-event="cold">Cold Drop (&minus;4&deg;C)</button>
+          <button class="btn btn-soft" data-event="evap">Evaporation (&minus;25%)</button>
+          <button class="btn btn-soft" data-event="cloudy">Cloudy Water (+22 NTU)</button>
+          <button class="btn btn-soft" data-event="ph">pH Drift (&minus;1.1)</button>
+          <button class="btn btn-primary" id="resetTankBtn">Reset Optimal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Actuators, Feeder, Lighting, Thresholds -->
+    <aside class="sidebar">
+      <section class="panel">
+        <h3>Actuator Relay Status</h3>
+        <p class="hint" id="actuatorHint">Controlled automatically by closed-loop sensor rules.</p>
+        <div class="actuator-grid">
+          <div id="actHeater" class="actuator-card">
+            <div class="actuator-top"><span>Heater</span><span class="state-dot">OFF</span></div>
+            <button class="toggle-btn" data-toggle="heater" disabled>Toggle Heater</button>
+          </div>
+          <div id="actCooler" class="actuator-card">
+            <div class="actuator-top"><span>Cooling Fan</span><span class="state-dot">OFF</span></div>
+            <button class="toggle-btn" data-toggle="cooler" disabled>Toggle Fan</button>
+          </div>
+          <div id="actPump" class="actuator-card">
+            <div class="actuator-top"><span>Top-Off Pump</span><span class="state-dot">OFF</span></div>
+            <button class="toggle-btn" data-toggle="pump" disabled>Toggle Pump</button>
+          </div>
+          <div id="actFilter" class="actuator-card on">
+            <div class="actuator-top"><span>Filter / Aerator</span><span class="state-dot">ON</span></div>
+            <button class="toggle-btn" data-toggle="filter" disabled>Toggle Filter</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Automated Feeder &amp; LED Cycle</h3>
+        <div class="feeder-box">
+          <div>
+            <small>Next Scheduled Feed</small>
+            <div id="feedCountdown" class="feeder-timer">00:45</div>
+          </div>
+          <button id="feedNowBtn" class="btn btn-cyan">Feed Now</button>
+        </div>
+        <div class="light-row" role="group" aria-label="Lighting Mode">
+          <button class="light-btn active" data-light="DAY">Day</button>
+          <button class="light-btn" data-light="TWILIGHT">Twilight</button>
+          <button class="light-btn" data-light="NIGHT">Night</button>
+          <button class="light-btn" data-light="AUTO">Auto</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Target Thresholds</h3>
+        <div class="slider-group">
+          <label for="targetTempSlider">
+            <span>Target Temperature</span>
+            <strong id="targetTempLabel">25.0 &deg;C</strong>
+          </label>
+          <input id="targetTempSlider" type="range" min="21" max="29" step="0.5" value="25" />
+        </div>
+        <div class="slider-group">
+          <label for="minLevelSlider">
+            <span>Min Water Level (Auto Fill)</span>
+            <strong id="minLevelLabel">78%</strong>
+          </label>
+          <input id="minLevelSlider" type="range" min="55" max="90" step="1" value="78" />
+        </div>
+        <div class="slider-group">
+          <label for="maxTurbSlider">
+            <span>Max Turbidity (Filter Boost)</span>
+            <strong id="maxTurbLabel">14 NTU</strong>
+          </label>
+          <input id="maxTurbSlider" type="range" min="8" max="30" step="1" value="14" />
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Bottom Telemetry & Reference Tabs -->
+  <section class="panel bottom-panel">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="logTab">Automation Event Log</button>
+      <button class="tab-btn" data-tab="rulesTab">Control Rules</button>
+      <button class="tab-btn" data-tab="pinoutTab">Arduino / ESP32 Pinout</button>
+      <div class="tab-actions">
+        <button id="clearLogBtn" class="btn btn-sm btn-soft">Clear Log</button>
+      </div>
+    </div>
+
+    <div id="logTab" class="tab-content active">
+      <div id="eventLog" class="log-terminal" aria-live="polite"></div>
+    </div>
+
+    <div id="rulesTab" class="tab-content">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sensor</th>
+              <th>Trigger Condition</th>
+              <th>Automated Actuator Response</th>
+              <th>Goal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>DS18B20 Temperature</td><td>Temp &lt; Target &minus; 1.0&deg;C</td><td>Relay turns <strong>Heater ON</strong></td><td>Prevents cold stress</td></tr>
+            <tr><td>DS18B20 Temperature</td><td>Temp &gt; Target + 1.5&deg;C</td><td>Relay turns <strong>Cooling Fan ON</strong></td><td>Prevents overheating</td></tr>
+            <tr><td>HC-SR04 Water Level</td><td>Level &lt; Min Threshold</td><td><strong>Top-Off Pump ON</strong> until 94%</td><td>Compensates evaporation</td></tr>
+            <tr><td>Turbidity Sensor</td><td>Clarity &gt; Max NTU</td><td><strong>Filter / Aerator BOOST</strong></td><td>Restores water clarity &amp; O&#8322;</td></tr>
+            <tr><td>Analog pH Probe</td><td>pH &lt; 6.5 or &gt; 7.8</td><td>Logs critical alert + buzzer</td><td>Early chemical drift warning</td></tr>
+            <tr><td>RTC / Timer + Servo</td><td>Scheduled interval reached</td><td><strong>SG90 Feeder</strong> dispenses pellets</td><td>Consistent feeding routine</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pinoutTab" class="tab-content">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Module</th>
+              <th>Signal Type</th>
+              <th>Arduino Uno Pin</th>
+              <th>Function</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>DS18B20 Temp Probe</td><td>OneWire Digital</td><td><code>D2</code></td><td>Waterproof temperature sensing</td></tr>
+            <tr><td>HC-SR04 Ultrasonic</td><td>TRIG / ECHO</td><td><code>D4</code> / <code>D5</code></td><td>Water level distance</td></tr>
+            <tr><td>pH Sensor Module</td><td>Analog</td><td><code>A0</code></td><td>Acidity / alkalinity reading</td></tr>
+            <tr><td>Turbidity Sensor</td><td>Analog</td><td><code>A1</code></td><td>Water clarity (NTU)</td></tr>
+            <tr><td>4-Ch Relay Module</td><td>Digital Out</td><td><code>D6, D7, D8, D9</code></td><td>Heater, Fan, Pump, Filter</td></tr>
+            <tr><td>SG90 Feeder Servo</td><td>PWM</td><td><code>D10</code></td><td>Rotates food drum</td></tr>
+            <tr><td>LED Strip (MOSFET)</td><td>PWM</td><td><code>D11</code></td><td>Day / Twilight / Night lighting</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    Poseidon&rsquo;s Automated Fish Tank &bull; Self-contained HTML5 / CSS3 / JS Frontend + Arduino Firmware (MIT License)
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("tankCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const state = {
+        mode: "AUTO", // AUTO | MANUAL
+        temp: 25.2,
+        targetTemp: 25.0,
+        ph: 7.1,
+        waterLevel: 92, // %
+        minLevel: 78,
+        turbidity: 6.2, // NTU
+        maxTurb: 14,
+        oxygen: 7.8, // mg/L
+        heater: false,
+        cooler: false,
+        pump: false,
+        filter: true,
+        filterBoost: false,
+        lightMode: "DAY", // DAY | TWILIGHT | NIGHT | AUTO
+        feedsToday: 0,
+        feedTimerSec: 45,
+        feedAnim: 0,
+      };
+
+      const ui = {
+        modePill: document.getElementById("modePill"),
+        healthPill: document.getElementById("healthPill"),
+        feedCountPill: document.getElementById("feedCountPill"),
+        actuatorHint: document.getElementById("actuatorHint"),
+        overlayLight: document.getElementById("overlayLight"),
+        overlayAction: document.getElementById("overlayAction"),
+        feedCountdown: document.getElementById("feedCountdown"),
+        eventLog: document.getElementById("eventLog"),
+      };
+
+      // Entities: fish, bubbles, food pellets, plants
+      const fishColors = [
+        { body: "#ff6b35", fin: "#ffd166" },
+        { body: "#38bdf8", fin: "#e0f2fe" },
+        { body: "#facc15", fin: "#fef08a" },
+        { body: "#f472b6", fin: "#fbcfe8" },
+        { body: "#4ade80", fin: "#bbf7d0" },
+        { body: "#fb923c", fin: "#fed7aa" },
+      ];
+
+      const fishes = fishColors.map((c, idx) => ({
+        x: 130 + idx * 115,
+        y: 130 + (idx % 3) * 70,
+        vx: (idx % 2 === 0 ? 1 : -1) * (34 + idx * 5),
+        vy: Math.sin(idx) * 10,
+        size: 16 + (idx % 3) * 4,
+        phase: idx * 1.4,
+        color: c.body,
+        fin: c.fin,
+      }));
+
+      const bubbles = Array.from({ length: 34 }, (_, i) => ({
+        x: 68 + Math.random() * 48,
+        y: 120 + Math.random() * 260,
+        r: 2 + Math.random() * 4.5,
+        vy: 28 + Math.random() * 42,
+        wobble: i * 0.7,
+      }));
+
+      const pellets = [];
+      const plants = [120, 175, 290, 410, 560, 670, 740].map((x, i) => ({
+        x,
+        h: 72 + (i % 3) * 28,
+        blades: 3 + (i % 2),
+        phase: i * 0.9,
+      }));
+
+      const loggedFlags = {};
+
+      function log(msg, level = "info") {
+        const line = document.createElement("div");
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        line.className = level === "ok" ? "log-ok" : level === "warn" ? "log-warn" : level === "err" ? "log-err" : "";
+        line.textContent = `[${ts}] ${msg}`;
+        ui.eventLog.appendChild(line);
+        if (ui.eventLog.children.length > 100) {
+          ui.eventLog.removeChild(ui.eventLog.firstChild);
+        }
+        ui.eventLog.scrollTop = ui.eventLog.scrollHeight;
+      }
+
+      function triggerFeed(source = "AUTO") {
+        state.feedsToday += 1;
+        state.feedTimerSec = 45;
+        state.feedAnim = 1.0;
+        for (let i = 0; i < 16; i++) {
+          pellets.push({
+            x: 620 + (Math.random() - 0.5) * 90,
+            y: Math.max(20, getWaterSurfaceY() - 8),
+            vx: (Math.random() - 0.5) * 18,
+            vy: 18 + Math.random() * 24,
+          });
+        }
+        ui.feedCountPill.textContent = `Feeds Today: ${state.feedsToday}`;
+        log(`[${source}] Auto-Feeder dispensed portion #${state.feedsToday}.`, "ok");
+      }
+
+      function getWaterSurfaceY() {
+        const maxTop = 44;
+        const minBottom = 210;
+        return maxTop + ((100 - state.waterLevel) / 100) * (minBottom - maxTop);
+      }
+
+      function stepPhysics(dt) {
+        // Closed-loop automation rules
+        if (state.mode === "AUTO") {
+          // Temperature hysteresis
+          if (state.temp < state.targetTemp - 1.0 && !state.heater) {
+            state.heater = true;
+            state.cooler = false;
+            log(`AUTO: Temp low (${state.temp.toFixed(1)}°C) -> Heater ON.`, "warn");
+          } else if (state.heater && state.temp >= state.targetTemp) {
+            state.heater = false;
+            log(`AUTO: Target temp reached (${state.temp.toFixed(1)}°C) -> Heater OFF.`, "ok");
+          }
+
+          if (state.temp > state.targetTemp + 1.5 && !state.cooler) {
+            state.cooler = true;
+            state.heater = false;
+            log(`AUTO: Temp high (${state.temp.toFixed(1)}°C) -> Cooling Fan ON.`, "warn");
+          } else if (state.cooler && state.temp <= state.targetTemp + 0.3) {
+            state.cooler = false;
+            log(`AUTO: Temp stabilized (${state.temp.toFixed(1)}°C) -> Cooling Fan OFF.`, "ok");
+          }
+
+          // Water level top-off
+          if (state.waterLevel < state.minLevel && !state.pump) {
+            state.pump = true;
+            log(`AUTO: Water level low (${Math.round(state.waterLevel)}%) -> Top-Off Pump ON.`, "warn");
+          } else if (state.pump && state.waterLevel >= 94) {
+            state.pump = false;
+            log(`AUTO: Water level restored (${Math.round(state.waterLevel)}%) -> Pump OFF.`, "ok");
+          }
+
+          // Turbidity filter boost
+          state.filter = true;
+          if (state.turbidity > state.maxTurb && !state.filterBoost) {
+            state.filterBoost = true;
+            log(`AUTO: High turbidity (${state.turbidity.toFixed(1)} NTU) -> Filter BOOST engaged.`, "warn");
+          } else if (state.filterBoost && state.turbidity <= 6.5) {
+            state.filterBoost = false;
+            log(`AUTO: Water clarity restored (${state.turbidity.toFixed(1)} NTU) -> Filter normal.`, "ok");
+          }
+        }
+
+        // Physical evolution
+        if (state.heater) state.temp += dt * 0.55;
+        if (state.cooler) state.temp -= dt * 0.65;
+        if (!state.heater && !state.cooler) {
+          state.temp += (24.6 - state.temp) * dt * 0.01;
+        }
+        state.temp = Math.max(16, Math.min(35, state.temp));
+
+        if (state.pump) {
+          state.waterLevel = Math.min(98, state.waterLevel + dt * 3.8);
+        } else {
+          state.waterLevel = Math.max(40, state.waterLevel - dt * 0.14);
+        }
+
+        if (state.filter) {
+          const cleanRate = state.filterBoost ? 2.4 : 0.45;
+          state.turbidity = Math.max(4.0, state.turbidity - dt * cleanRate);
+          state.oxygen = Math.min(8.6, state.oxygen + dt * (state.filterBoost ? 0.25 : 0.06));
+        } else {
+          state.turbidity = Math.min(40, state.turbidity + dt * 0.4);
+          state.oxygen = Math.max(3.2, state.oxygen - dt * 0.15);
+        }
+
+        // Gentle pH recovery toward 7.1
+        state.ph += (7.1 - state.ph) * dt * 0.05;
+
+        // pH alert (debounced)
+        const phOut = state.ph < 6.5 || state.ph > 7.8;
+        if (phOut && !loggedFlags.ph) {
+          loggedFlags.ph = true;
+          log(`ALERT: pH out of safe band (${state.ph.toFixed(2)}). Check water chemistry.`, "err");
+        } else if (!phOut && loggedFlags.ph) {
+          loggedFlags.ph = false;
+          log(`OK: pH back in safe range (${state.ph.toFixed(2)}).`, "ok");
+        }
+
+        // Countdown feeder
+        if (state.mode === "AUTO") {
+          state.feedTimerSec -= dt;
+          if (state.feedTimerSec <= 0) {
+            triggerFeed("SCHEDULE");
+          }
+        }
+        const secs = Math.max(0, Math.ceil(state.feedTimerSec));
+        ui.feedCountdown.textContent = `00:${String(secs).padStart(2, "0")}`;
+
+        // Animate food pellets
+        const floorY = H - 36;
+        for (let i = pellets.length - 1; i >= 0; i--) {
+          const p = pellets[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy = Math.min(26, p.vy + 14 * dt);
+          if (p.y > floorY) pellets.splice(i, 1);
+        }
+
+        // Animate fish
+        const surfaceY = getWaterSurfaceY();
+        for (const f of fishes) {
+          f.phase += dt * 6;
+          if (pellets.length > 0) {
+            const target = pellets[0];
+            const dx = target.x - f.x;
+            const dy = target.y - f.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 14) {
+              pellets.shift();
+            } else {
+              f.vx += (dx / d) * 45 * dt;
+              f.vy += (dy / d) * 40 * dt;
+            }
+          }
+          const maxSpd = 68;
+          const spd = Math.hypot(f.vx, f.vy);
+          if (spd > maxSpd) {
+            f.vx = (f.vx / spd) * maxSpd;
+            f.vy = (f.vy / spd) * maxSpd;
+          }
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+
+          if (f.x < 95) { f.x = 95; f.vx = Math.abs(f.vx); }
+          if (f.x > W - 55) { f.x = W - 55; f.vx = -Math.abs(f.vx); }
+          if (f.y < surfaceY + 26) { f.y = surfaceY + 26; f.vy = Math.abs(f.vy) * 0.6; }
+          if (f.y > H - 56) { f.y = H - 56; f.vy = -Math.abs(f.vy) * 0.6; }
+        }
+
+        // Bubbles
+        for (const b of bubbles) {
+          const boost = state.filterBoost ? 1.8 : 1.0;
+          if (state.filter) {
+            b.y -= b.vy * boost * dt;
+            b.wobble += dt * 4;
+            b.x += Math.sin(b.wobble) * 14 * dt;
+          }
+          if (b.y < surfaceY + 4) {
+            b.y = H - 48;
+            b.x = 58 + Math.random() * 44;
+          }
+        }
+
+        updateUI();
+        renderTank(surfaceY, performance.now() / 1000);
+      }
+
+      function updateUI() {
+        const tempDiff = state.temp - state.targetTemp;
+        const tempAlert = Math.abs(tempDiff) > 1.5;
+        document.getElementById("valTemp").textContent = `${state.temp.toFixed(1)} °C`;
+        document.getElementById("cardTemp").className = `sensor-card ${tempAlert ? "alert" : ""}`;
+        document.getElementById("subTemp").textContent =
+          tempDiff < -1.0 ? "Low — Heating" : tempDiff > 1.5 ? "High — Cooling" : "Optimal";
+
+        const phBad = state.ph < 6.5 || state.ph > 7.8;
+        document.getElementById("valPh").textContent = state.ph.toFixed(2);
+        document.getElementById("cardPh").className = `sensor-card ${phBad ? "critical" : ""}`;
+        document.getElementById("subPh").textContent = phBad ? "Drift Alert" : "Balanced";
+
+        const levelLow = state.waterLevel < state.minLevel;
+        document.getElementById("valLevel").textContent = `${Math.round(state.waterLevel)}%`;
+        document.getElementById("cardLevel").className = `sensor-card ${levelLow ? "alert" : ""}`;
+        document.getElementById("subLevel").textContent = state.pump ? "Refilling..." : levelLow ? "Low Level" : "Nominal";
+
+        const turbHigh = state.turbidity > state.maxTurb;
+        document.getElementById("valTurbidity").textContent = `${state.turbidity.toFixed(1)} NTU`;
+        document.getElementById("cardTurbidity").className = `sensor-card ${turbHigh ? "alert" : ""}`;
+        document.getElementById("subTurbidity").textContent = state.filterBoost ? "Boosting Filter" : turbHigh ? "Cloudy" : "Crystal Clear";
+
+        document.getElementById("valOxygen").textContent = `${state.oxygen.toFixed(1)} mg/L`;
+        document.getElementById("subOxygen").textContent = state.oxygen < 5.5 ? "Low O₂" : "Healthy";
+
+        // Actuator cards
+        const syncAct = (id, isOn) => {
+          const el = document.getElementById(id);
+          el.classList.toggle("on", isOn);
+          el.querySelector(".state-dot").textContent = isOn ? "ON" : "OFF";
+        };
+        syncAct("actHeater", state.heater);
+        syncAct("actCooler", state.cooler);
+        syncAct("actPump", state.pump);
+        syncAct("actFilter", state.filter);
+
+        // Health badge
+        const issues = [];
+        if (tempAlert) issues.push("TEMP");
+        if (phBad) issues.push("pH");
+        if (levelLow) issues.push("LEVEL");
+        if (turbHigh) issues.push("CLARITY");
+
+        if (issues.length === 0) {
+          ui.healthPill.textContent = "Ecosystem: Optimal";
+          ui.healthPill.className = "pill pill-ok";
+          ui.overlayAction.textContent = "STATUS: ALL SYSTEMS STABLE";
+        } else {
+          ui.healthPill.textContent = `Adjusting: ${issues.join(", ")}`;
+          ui.healthPill.className = phBad ? "pill pill-danger" : "pill pill-warn";
+          ui.overlayAction.textContent = `ACTIVE RESPONSE: ${issues.join(" • ")}`;
+        }
+      }
+
+      function renderTank(surfaceY, t) {
+        // Determine lighting theme
+        let mode = state.lightMode;
+        if (mode === "AUTO") {
+          const cycle = (t / 12) % 3;
+          mode = cycle < 1 ? "DAY" : cycle < 2 ? "TWILIGHT" : "NIGHT";
+        }
+        ui.overlayLight.textContent = `LIGHT: ${mode}`;
+
+        // Background air/wall above water
+        ctx.fillStyle = mode === "NIGHT" ? "#040d17" : mode === "TWILIGHT" ? "#1e293b" : "#0b2540";
+        ctx.fillRect(0, 0, W, H);
+
+        // LED bar glow
+        const ledGrad = ctx.createLinearGradient(0, 0, 0, surfaceY + 120);
+        if (mode === "DAY") {
+          ledGrad.addColorStop(0, "rgba(186, 230, 253, 0.55)");
+          ledGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
+        } else if (mode === "TWILIGHT") {
+          ledGrad.addColorStop(0, "rgba(251, 146, 60, 0.35)");
+          ledGrad.addColorStop(1, "rgba(139, 92, 246, 0)");
+        } else {
+          ledGrad.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+          ledGrad.addColorStop(1, "rgba(6, 24, 38, 0)");
+        }
+        ctx.fillStyle = ledGrad;
+        ctx.fillRect(0, 0, W, surfaceY + 120);
+
+        // Water body
+        const waterGrad = ctx.createLinearGradient(0, surfaceY, 0, H);
+        if (mode === "NIGHT") {
+          waterGrad.addColorStop(0, "#0a3659");
+          waterGrad.addColorStop(1, "#041625");
+        } else if (mode === "TWILIGHT") {
+          waterGrad.addColorStop(0, "#1d4e6f");
+          waterGrad.addColorStop(1, "#082032");
+        } else {
+          waterGrad.addColorStop(0, "#0ea5e9");
+          waterGrad.addColorStop(0.55, "#0369a1");
+          waterGrad.addColorStop(1, "#082f49");
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, surfaceY);
+        for (let x = 0; x <= W; x += 28) {
+          ctx.lineTo(x, surfaceY + Math.sin(x * 0.02 + t * 2.4) * 4);
+        }
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fillStyle = waterGrad;
+        ctx.fill();
+
+        // Gravel substrate
+        ctx.fillStyle = "#1e3a5f";
+        ctx.fillRect(0, H - 34, W, 34);
+        ctx.fillStyle = "#2b4f73";
+        for (let x = 18; x < W; x += 28) {
+          ctx.beginPath();
+          ctx.ellipse(x, H - 24 + (x % 3) * 2, 13, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Plants
+        for (const p of plants) {
+          ctx.strokeStyle = mode === "NIGHT" ? "#0f766e" : "#10b981";
+          ctx.lineWidth = 7;
+          ctx.lineCap = "round";
+          for (let b = 0; b < p.blades; b++) {
+            const bx = p.x + (b - 1) * 12;
+            const sway = Math.sin(t * 1.5 + p.phase + b) * 14;
+            ctx.beginPath();
+            ctx.moveTo(bx, H - 28);
+            ctx.quadraticCurveTo(bx + sway * 0.6, H - 28 - p.h * 0.5, bx + sway, H - 28 - p.h);
+            ctx.stroke();
+          }
+        }
+
+        // Hardware: Heater rod (right side)
+        ctx.fillStyle = state.heater ? "#ef4444" : "#475569";
+        ctx.fillRect(W - 34, Math.max(surfaceY + 10, 120), 14, 150);
+        if (state.heater) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.32)";
+          ctx.beginPath();
+          ctx.arc(W - 27, 200, 34 + Math.sin(t * 6) * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Hardware: Filter / Aerator pipe (left side)
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(26, Math.max(20, surfaceY - 10), 22, H - 60 - Math.max(20, surfaceY - 10));
+        ctx.fillStyle = state.filter ? "#22d3ee" : "#64748b";
+        ctx.fillRect(48, H - 90, 14, 18);
+
+        // Top-off water stream when pump is ON
+        if (state.pump) {
+          ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(78, 0);
+          ctx.lineTo(78, surfaceY + 8);
+          ctx.stroke();
+        }
+
+        // Bubbles
+        for (const b of bubbles) {
+          if (b.y < surfaceY + 2) continue;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(224, 242, 254, 0.72)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+
+        // Food pellets
+        for (const p of pellets) {
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fish
+        for (const f of fishes) {
+          const dir = f.vx >= 0 ? 1 : -1;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.scale(dir, 1);
+
+          // Tail
+          const wag = Math.sin(f.phase) * 5;
+          ctx.fillStyle = f.fin;
+          ctx.beginPath();
+          ctx.moveTo(-f.size * 0.9, 0);
+          ctx.lineTo(-f.size * 1.55, -f.size * 0.55 + wag);
+          ctx.lineTo(-f.size * 1.55, f.size * 0.55 + wag);
+          ctx.closePath();
+          ctx.fill();
+
+          // Body
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.size, f.size * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eye
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(f.size * 0.45, -f.size * 0.14, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#082032";
+          ctx.beginPath();
+          ctx.arc(f.size * 0.52, -f.size * 0.14, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // Turbidity haze overlay
+        if (state.turbidity > 7) {
+          const alpha = Math.min(0.55, (state.turbidity - 7) / 42);
+          ctx.fillStyle = `rgba(113, 128, 92, ${alpha})`;
+          ctx.fillRect(0, surfaceY, W, H - surfaceY);
+        }
+
+        // Water level meniscus highlight
+        ctx.strokeStyle = "rgba(224, 242, 254, 0.85)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 28) {
+          const y = surfaceY + Math.sin(x * 0.02 + t * 2.4) * 4;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Wire controls
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          const manual = state.mode === "MANUAL";
+          document.querySelectorAll("[data-toggle]").forEach((t) => { t.disabled = !manual; });
+          ui.modePill.textContent = manual ? "Automation: MANUAL" : "Automation: ON";
+          ui.modePill.className = manual ? "pill pill-warn" : "pill pill-ok";
+          ui.actuatorHint.textContent = manual
+            ? "Manual override active — toggle relays directly."
+            : "Controlled automatically by closed-loop sensor rules.";
+          log(`System switched to ${state.mode} mode.`, manual ? "warn" : "ok");
+        });
+      });
+
+      document.querySelectorAll("[data-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.mode !== "MANUAL") return;
+          const k = btn.dataset.toggle;
+          state[k] = !state[k];
+          if (k === "filter" && !state.filter) state.filterBoost = false;
+          log(`MANUAL: ${k.toUpperCase()} switched ${state[k] ? "ON" : "OFF"}.`);
+        });
+      });
+
+      document.querySelectorAll("[data-event]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ev = btn.dataset.event;
+          if (ev === "heat") { state.temp += 4; log("TEST: Heat spike injected (+4°C).", "warn"); }
+          if (ev === "cold") { state.temp -= 4; log("TEST: Cold drop injected (-4°C).", "warn"); }
+          if (ev === "evap") { state.waterLevel = Math.max(45, state.waterLevel - 25); log("TEST: Evaporation simulated (-25% water).", "warn"); }
+          if (ev === "cloudy") { state.turbidity += 22; log("TEST: Cloudy water spike (+22 NTU).", "warn"); }
+          if (ev === "ph") { state.ph = Math.max(5.5, state.ph - 1.1); log("TEST: pH drift simulated (-1.1).", "err"); }
+        });
+      });
+
+      document.getElementById("resetTankBtn").addEventListener("click", () => {
+        state.temp = state.targetTemp;
+        state.ph = 7.1;
+        state.waterLevel = 92;
+        state.turbidity = 6.2;
+        state.oxygen = 7.8;
+        state.heater = false;
+        state.cooler = false;
+        state.pump = false;
+        state.filter = true;
+        state.filterBoost = false;
+        log("Tank reset to optimal baseline conditions.", "ok");
+      });
+
+      document.getElementById("feedNowBtn").addEventListener("click", () => triggerFeed("MANUAL"));
+
+      document.querySelectorAll(".light-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.lightMode = btn.dataset.light;
+          document.querySelectorAll(".light-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          log(`Lighting set to ${state.lightMode}.`);
+        });
+      });
+
+      const tempSlider = document.getElementById("targetTempSlider");
+      tempSlider.addEventListener("input", () => {
+        state.targetTemp = Number(tempSlider.value);
+        document.getElementById("targetTempLabel").textContent = `${state.targetTemp.toFixed(1)} °C`;
+      });
+
+      const levelSlider = document.getElementById("minLevelSlider");
+      levelSlider.addEventListener("input", () => {
+        state.minLevel = Number(levelSlider.value);
+        document.getElementById("minLevelLabel").textContent = `${state.minLevel}%`;
+      });
+
+      const turbSlider = document.getElementById("maxTurbSlider");
+      turbSlider.addEventListener("input", () => {
+        state.maxTurb = Number(turbSlider.value);
+        document.getElementById("maxTurbLabel").textContent = `${state.maxTurb} NTU`;
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.getElementById("clearLogBtn").addEventListener("click", () => {
+        ui.eventLog.innerHTML = "";
+        log("Event log cleared.");
+      });
+
+      let prev = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - prev) / 1000);
+        prev = now;
+        stepPhysics(dt);
+        requestAnimationFrame(frame);
+      }
+
+      log("Poseidon Smart Aquarium initialized. Automated feedback loops active.", "ok");
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
